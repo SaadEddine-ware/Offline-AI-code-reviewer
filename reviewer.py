@@ -281,27 +281,42 @@ class CodeReviewer:
     def report_html(self, findings: list) -> str:
         html = '''<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>Code Review Report</title>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Review Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:#0a0a0f;color:#e0e0e0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;}
-h1{font-size:24px;margin-bottom:8px;}
+body{background:#0a0a1a;color:#e0e0e0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;min-height:100vh;overflow-x:hidden;}
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+.content{position:relative;z-index:1;}
+h1{font-size:32px;margin-bottom:8px;font-weight:800;background:linear-gradient(135deg,#f1fa8c,#ff5555,#8be9fd,#ffb86c);background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradientShift 4s ease infinite;}
+@keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .summary{display:flex;gap:16px;margin:16px 0 24px;}
-.summary .box{padding:12px 20px;border-radius:6px;border:1px solid #1a1a2e;text-align:center;}
-.summary .box .num{font-size:28px;font-weight:800;display:block;}
-.summary .box .label{font-size:11px;color:#6272a4;text-transform:uppercase;}
-.critical .num{color:#ff5555} .high .num{color:#ffb86c} .warning .num{color:#f1fa8c} .info .num{color:#8be9fd}
-.file{margin-bottom:16px;}
-.file h2{font-size:14px;color:#f8f8f2;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #1a1a2e;}
-.issue{padding:8px 12px;margin-bottom:4px;border-radius:4px;border:1px solid #1a1a2e;font-size:13px;}
-.issue:hover{border-color:#44475a;}
-.issue .meta{font-size:11px;color:#6272a4;display:flex;gap:12px;margin-top:2px;}
-.tag{padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;text-transform:uppercase;}
-.tag-critical{background:#ff555522;color:#ff5555} .tag-high{background:#ffb86c22;color:#ffb86c}
-.tag-warning{background:#f1fa8c22;color:#f1fa8c} .tag-info{background:#8be9fd22;color:#8be9fd}
-pre{background:#0e0e15;padding:8px;border-radius:4px;font-size:11px;color:#6272a4;margin-top:4px;overflow-x:auto;}
+.summary .box{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:20px 28px;text-align:center;flex:1;box-shadow:0 8px 32px rgba(0,0,0,0.3);transition:transform 0.3s ease;}
+.summary .box:hover{transform:translateY(-4px);}
+.summary .box .num{font-size:32px;font-weight:800;display:block;}
+.summary .box .label{font-size:11px;color:#6272a4;text-transform:uppercase;letter-spacing:1px;}
+.critical .num{color:#ff5555;text-shadow:0 0 20px rgba(255,85,85,0.5);}
+.high .num{color:#ffb86c;text-shadow:0 0 20px rgba(255,184,108,0.5);}
+.warning .num{color:#f1fa8c;text-shadow:0 0 20px rgba(241,250,140,0.5);}
+.info .num{color:#8be9fd;text-shadow:0 0 20px rgba(139,233,253,0.5);}
+.file{margin-bottom:20px;background:rgba(255,255,255,0.03);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:16px;box-shadow:0 4px 24px rgba(0,0,0,0.2);}
+.file h2{font-size:14px;color:#f8f8f2;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);word-break:break-all;}
+.issue{background:rgba(255,255,255,0.03);padding:10px 14px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);font-size:13px;transition:all 0.3s ease;}
+.issue:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.15);transform:translateX(4px);}
+.issue .meta{font-size:11px;color:#6272a4;display:flex;gap:12px;margin-top:4px;align-items:center;}
+.tag{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+.tag-critical{background:rgba(255,85,85,0.15);color:#ff5555;box-shadow:0 0 12px rgba(255,85,85,0.3);}
+.tag-high{background:rgba(255,184,108,0.15);color:#ffb86c;box-shadow:0 0 12px rgba(255,184,108,0.3);}
+.tag-warning{background:rgba(241,250,140,0.15);color:#f1fa8c;box-shadow:0 0 12px rgba(241,250,140,0.3);}
+.tag-info{background:rgba(139,233,253,0.15);color:#8be9fd;box-shadow:0 0 12px rgba(139,233,253,0.3);}
 </style></head><body>
-<h1>🔍 Code Review</h1>
+<div id="particles"></div>
+<div class="content">
+<h1>Code Review Report</h1>
 <div class="summary">
 <div class="box critical"><span class="num">''' + str(self.stats['critical']) + '''</span><span class="label">Critical</span></div>
 <div class="box high"><span class="num">''' + str(self.stats['issues'] - self.stats['critical']) + '''</span><span class="label">Issues</span></div>
@@ -319,7 +334,14 @@ pre{background:#0e0e15;padding:8px;border-radius:4px;font-size:11px;color:#6272a
                     <div class="meta"><span class="tag tag-{f['severity']}">{f['severity']}</span> L{f['line']} <span>{f['match'][:50]}</span></div>
                 </div>'''
             html += '</div>'
-        html += '</body></html>'
+        html += '''</div>
+<script>
+(function(){var s=new THREE.Scene(),c=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000),r=new THREE.WebGLRenderer({alpha:true,antialias:true});r.setSize(window.innerWidth,window.innerHeight);r.setPixelRatio(Math.min(window.devicePixelRatio,2));document.getElementById('particles').appendChild(r.domElement);var g=new THREE.BufferGeometry(),n=600,p=new Float32Array(n*3);for(var i=0;i<n*3;i++)p[i]=(Math.random()-0.5)*40;g.setAttribute('position',new THREE.BufferAttribute(p,3));var m=new THREE.PointsMaterial({color:0x8be9fd,size:0.06,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending}),pt=new THREE.Points(g,m);s.add(pt);c.position.z=15;var t=0;!function a(){requestAnimationFrame(a);t+=0.0005;pt.rotation.y=t;pt.rotation.x=Math.sin(t*0.3)*0.1;r.render(s,c)}();window.addEventListener('resize',function(){c.aspect=window.innerWidth/window.innerHeight;c.updateProjectionMatrix();r.setSize(window.innerWidth,window.innerHeight)})})();
+gsap.from('.summary .box',{opacity:0,y:40,stagger:0.12,duration:0.8,ease:'power3.out'});
+gsap.from('.file',{opacity:0,y:30,stagger:0.1,duration:0.6,ease:'power2.out',delay:0.5});
+gsap.from('.issue',{opacity:0,x:-20,stagger:0.04,duration:0.4,ease:'power2.out',delay:0.8});
+</script>
+</body></html>'''
         return html
 
     def log(self, msg):
