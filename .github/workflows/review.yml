@@ -1,0 +1,29 @@
+name: Offline AI Code Review
+on:
+  pull_request:
+    types: [opened, synchronize]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt 2>/dev/null || true
+      - name: Run code review
+        run: |
+          python reviewer.py . -f html -o review.html
+      - name: Post comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('review.html', 'utf8');
+            const summary = report.match(/Issues<\/span><\/div><\/div>/)?.[0] || 'Review complete';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🔍 AI Code Review\n\nReport generated. Download artifacts for full report.\n\nIssues found: see review report.`
+            });
