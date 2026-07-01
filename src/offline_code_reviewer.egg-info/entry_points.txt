@@ -1,0 +1,2 @@
+[console_scripts]
+review = offline_code_reviewer.cli:main

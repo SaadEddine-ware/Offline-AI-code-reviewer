@@ -1,0 +1,36 @@
+diff --git a/app.py b/app.py
+--- a/app.py
++++ b/app.py
+@@ -10,6 +10,10 @@
+ import os
+ 
+ 
++password = "secret123"
++
++
+ def main():
+     pass
+diff --git a/utils.py b/utils.py
+--- a/utils.py
++++ b/utils.py
+@@ -5,6 +5,10 @@
+ import sys
+ 
+ 
++eval(user_input)
++
++
+ def helper():
+     pass
+diff --git a/config.py b/config.py
+--- a/config.py
++++ b/config.py
+@@ -2,6 +2,10 @@
+ import json
+ 
+ 
++API_KEY = "sk-test-key"
++
++
+ def load_config():
+     pass

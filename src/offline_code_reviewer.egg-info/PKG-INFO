@@ -1,0 +1,195 @@
+Metadata-Version: 2.4
+Name: offline-code-reviewer
+Version: 1.0.0
+Summary: Fully offline static code review — no cloud needed
+Author: AKUMA-creator-ng
+License-Expression: GPL-3.0-or-later
+Project-URL: Homepage, https://github.com/AKUMA-creator-ng/Offline-AI-code-reviewer
+Project-URL: Repository, https://github.com/AKUMA-creator-ng/Offline-AI-code-reviewer
+Keywords: code-review,static-analysis,security,offline
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Topic :: Software Development :: Quality Assurance
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+
+# Offline AI Code Reviewer
+
+Fully offline static code review — no cloud, no API keys, no data leaves your machine.
+
+## Installation
+
+```bash
+pip install offline-code-reviewer
+```
+
+Or from source:
+
+```bash
+git clone https://github.com/AKUMA-creator-ng/Offline-AI-code-reviewer
+cd Offline-AI-code-reviewer
+pip install -e .
+```
+
+## Quick Start
+
+```bash
+# Review a single file
+review main.py
+
+# Review entire project
+review .
+
+# Generate HTML report
+review . -f html -o report.html
+
+# Review a git diff
+git diff main..feature > diff.patch
+review --diff diff.patch
+
+# Auto-fix trivial issues
+review . --autofix
+
+# SARIF output for CI integration
+review . --sarif results.sarif
+```
+
+## Features
+
+- **Zero cloud** — all analysis runs locally, no data leaves your machine
+- **6 categories**: Security, Bugs, Performance, Style, LLM-specific, AST analysis
+- **Git diff support** — review PRs before merging
+- **4 output formats**: text, JSON, HTML, SARIF
+- **Autofix** — auto-fix trailing whitespace and unnecessary semicolons
+- **Parallel review** — uses all CPU cores for large codebases
+- **Zero dependencies** — pure Python stdlib
+
+## CLI Reference
+
+```
+usage: review [-h] [-v] [-f {json,html,txt}] [-o OUTPUT]
+              [-e [EXT ...]] [--diff] [--parallel] [--autofix]
+              [--sarif SARIF] [--max-file-size MAX_FILE_SIZE]
+              [--version] [target]
+
+positional arguments:
+  target                File, directory, or diff file (default: .)
+
+options:
+  -v, --verbose         Verbose output
+  -f, --format          Output format: json, html, txt
+  -o, --output          Output file (default: stdout)
+  -e, --extensions      File extensions to review (e.g. .py .js)
+  --diff                Input is a git diff
+  --parallel            Review files in parallel
+  --autofix             Auto-fix trivial issues
+  --sarif               Output SARIF report to file
+  --max-file-size       Max file size in KB (default: 500)
+  --version             Show version
+```
+
+## Rule Catalog
+
+### Security (10 rules)
+| ID | Name | Description |
+|----|------|-------------|
+| SEC001 | Hardcoded secret | Detects hardcoded passwords, API keys, tokens |
+| SEC002 | SQL injection risk | String formatting in SQL queries |
+| SEC003 | eval/exec usage | Dangerous eval/exec calls |
+| SEC004 | Command injection | os.system, subprocess with shell=True |
+| SEC005 | Pickle usage | Unsafe deserialization with pickle |
+| SEC006 | Assert for validation | Using assert for input validation |
+| SEC007 | File permission too open | Overly permissive file modes |
+| SEC008 | Debug endpoint exposed | Debug routes in production code |
+| SEC009 | YAML load unsafe | yaml.load without SafeLoader |
+| SEC010 | Template injection | SSTI via render_template_string |
+
+### Bugs (11 rules)
+| ID | Name |
+|----|------|
+| BUG001 | Compare with mutable default |
+| BUG002 | except: pass (too broad) |
+| BUG003 | Shadowing built-in |
+| BUG004 | Possible infinite loop |
+| BUG005 | Assign and immediately return |
+| BUG006 | Except without exception type |
+| BUG007 | Return in finally |
+| BUG008 | Comparing to True/False with == |
+| BUG009 | Self-assignment (no-op) |
+| BUG010 | Empty __init__ |
+| BUG011 | Misplaced comparison (Yoda) |
+
+### Performance (8 rules)
+| ID | Name |
+|----|------|
+| PERF001 | Unnecessary list comprehension |
+| PERF002 | Repeated .strip() call |
+| PERF003 | In is None check |
+| PERF004 | range(len()) pattern |
+| PERF005 | Repeated attribute access in loop |
+| PERF006 | No caching on expensive call |
+| PERF007 | List comprehension with side effects |
+| PERF008 | Global/interpreter lock misuse |
+
+### Style (8 rules)
+| ID | Name |
+|----|------|
+| STY001 | Line too long (>100 chars) |
+| STY002 | Multiple statements on one line |
+| STY003 | Unnecessary semicolon |
+| STY004 | Too many blank lines (3+) |
+| STY005 | Unnecessary pass |
+| STY006 | Trailing whitespace |
+| STY007 | Missing module docstring |
+| STY008 | Capital letter variable |
+
+### LLM (2 rules)
+| ID | Name |
+|----|------|
+| LLM001 | LLM prompt injection risk |
+| LLM002 | Unvalidated model output |
+
+### Async (2 rules)
+| ID | Name |
+|----|------|
+| ASYNC001 | Blocking call in async function |
+| ASYNC002 | Fire-and-forget coroutine |
+
+### AST (3 rules)
+| ID | Name |
+|----|------|
+| AST001 | Syntax error |
+| AST002 | Import inside function/class |
+| AST003 | Deep nesting (>4 levels) |
+| AST004 | Function too long (>50 lines) |
+
+## Python API
+
+```python
+from offline_code_reviewer import CodeReviewer
+
+reviewer = CodeReviewer(verbose=True, parallel=True)
+
+# Review a file
+findings = reviewer.review_file("main.py")
+
+# Review a directory
+findings = reviewer.review_dir(".", extensions={".py", ".js"})
+
+# Review a diff
+findings = reviewer.review_diff(diff_text)
+
+# Generate reports
+from offline_code_reviewer.reporters import report_json, report_html, report_sarif
+
+print(report_json(findings, reviewer.stats))
+```
+
+## License
+
+GPLv3
