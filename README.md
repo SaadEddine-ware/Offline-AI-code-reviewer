@@ -1,201 +1,233 @@
-# Offline AI Code Reviewer
+<p align="center">
+  <img src="./assets/offline-ai-code-reviewer-banner.svg" alt="Offline AI Code Reviewer: local static analysis with regex rules, Python AST checks, reports, and safe autofix" width="100%">
+</p>
 
-**100% offline static code review tool — no cloud, no API keys, no data leaves your machine.**
+<p align="center">
+  <strong>Static code review that stays on your machine. No cloud, no API keys, no uploads.</strong>
+</p>
 
-## What It Does
+<p align="center">
+  <a href="https://github.com/SaadEddine-ware/Offline-AI-code-reviewer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SaadEddine-ware/Offline-AI-code-reviewer/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-v1.0.0-28c840?style=for-the-badge&labelColor=0d1117">
+  <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-00ffcc?style=for-the-badge&labelColor=0d1117">
+  <img alt="Offline analysis" src="https://img.shields.io/badge/analysis-offline-febc2e?style=for-the-badge&labelColor=0d1117">
+  <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-ff2e88?style=for-the-badge&labelColor=0d1117">
+</p>
 
-This tool analyzes your source code for security vulnerabilities, bugs, performance issues, and style problems using regex patterns and Python AST analysis. It runs entirely on your machine — nothing is sent anywhere.
+<p align="center">
+  <a href="#overview">Overview</a> •
+  <a href="#what-it-does">What it does</a> •
+  <a href="#install">Install</a> •
+  <a href="#usage">Usage</a> •
+  <a href="#rule-groups">Rule groups</a> •
+  <a href="#behavior-notes">Behavior notes</a> •
+  <a href="#troubleshooting">Troubleshooting</a> •
+  <a href="#development">Development</a> •
+  <a href="#ci">CI</a>
+</p>
 
-Think of it as a lightweight, offline alternative to SonarQube or CodeClimate. You point it at a file or directory, and it tells you what's wrong.
+---
 
-## Why Offline?
+## Overview
 
-Most code review tools send your code to cloud APIs. This tool does everything locally:
-- **Security**: Your proprietary code never leaves your machine
-- **Speed**: No network latency — analysis is instant
-- **Privacy**: Works in air-gapped environments, CI/CD pipelines, corporate networks
-- **Zero cost**: No API credits, no subscription fees
+**Offline AI Code Reviewer** is a local static analysis CLI. It scans files or a git diff with precompiled regex rules and, for Python, additional AST checks. Findings are grouped into security, bug, performance, and style categories, then reported as terminal text, JSON, HTML, or SARIF.
 
-## Installation
+The tool does not send code anywhere: there is no cloud service, API key, or remote model call. It is a lightweight experiment for local checks and CI pipelines, not a complete replacement for a full static analysis platform.
 
-```bash
-pip install offline-code-reviewer
+<p align="center">
+  <img src="./assets/offline-ai-code-reviewer-demo.svg" alt="Terminal review output with findings by severity and a SARIF export" width="900">
+</p>
+
+<details>
+<summary><strong>Text transcript</strong></summary>
+
+```text
+$ review src/
+  Scanning 12 files...
+  ERROR   SEC001  hardcoded credential          app.py:18
+  ERROR   BUG001  mutable default argument       utils.py:7
+  WARNING PERF004 range(len()) could use enumerate()  api.py:44
+  3 errors  2 warnings  5 info
+
+$ review . --sarif results.sarif
+  SARIF report saved to results.sarif
 ```
 
-Or from source:
+</details>
+
+## What it does
+
+- **Local review** - point the CLI at a file or directory; no network requests are made.
+- **Regex rules** - 10 security, 11 bug, 8 performance, and 8 style rule IDs.
+- **Python AST checks** - syntax errors, imports inside functions or classes, nesting deeper than four levels, and functions longer than 50 lines.
+- **Diff review** - analyze a saved unified diff instead of the whole tree.
+- **Multiple report formats** - text in the terminal, JSON and HTML files, and SARIF 2.1.0 for GitHub Code Scanning.
+- **Optional autofix** - trims trailing whitespace and removes trailing semicolons, with a `.bak` backup and atomic write.
+- **CI-friendly exit code** - returns 1 when any critical finding is present, otherwise 0.
+
+## Why offline
+
+- **Privacy** - proprietary code stays on the machine, including in air-gapped environments.
+- **No credentials** - no API keys, accounts, or usage credits.
+- **No network latency** - analysis is entirely local.
+- **CI integration** - JSON, HTML, and SARIF outputs fit into existing pipelines.
+
+## Install
+
+### Requirements
+
+| Requirement | Details |
+|---|---|
+| Python | 3.9+ (`requires-python` in `pyproject.toml`) |
+| Runtime dependencies | None declared; rules use `re`, `ast`, `json`, and the standard library |
+| Package index | Not currently published on PyPI; install from source |
+
+### From source
+
 ```bash
-git clone https://github.com/AKUMA-creator-ng/Offline-AI-code-reviewer
+git clone https://github.com/SaadEddine-ware/Offline-AI-code-reviewer.git
 cd Offline-AI-code-reviewer
-pip install -e .
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -e .
+review --version
 ```
 
-## How to Use
+## Usage
 
-### Review a single file
 ```bash
+# Review one file or an entire project
 review main.py
-```
-
-### Review an entire project
-```bash
 review .
-```
 
-### Generate an HTML report
-```bash
+# Save an HTML report
 review . -f html -o report.html
-```
 
-### Review a git diff (before merging a PR)
-```bash
+# Review a saved git diff
 git diff main..feature > changes.patch
-review --diff changes.patch
-```
+review changes.patch --diff
 
-### Auto-fix trivial issues
-```bash
-review . --autofix
-```
-
-This fixes trailing whitespace and unnecessary semicolons automatically. A `.bak` backup is created before any changes.
-
-### Output as JSON (for CI integration)
-```bash
+# Machine-readable output
 review . -f json
-```
-
-### SARIF output (for GitHub Code Scanning)
-```bash
 review . --sarif results.sarif
+
+# Trivial safe fixes
+review . --autofix
+
+# Parallel scan and detailed progress
+review . --parallel -v
 ```
 
-## What It Checks
+| Flag | Default | Description |
+|---|---|---|
+| `target` | `.` | File, directory, or diff file |
+| `-f`, `--format` | `txt` on a TTY, `html` otherwise | `txt`, `json`, or `html` |
+| `-o`, `--output` | stdout | Report file path |
+| `--diff` | off | Treat the target as a git diff |
+| `--parallel` | off | Review files in parallel |
+| `--autofix` | off | Fix trailing whitespace and trailing semicolons |
+| `--sarif` | none | Write a SARIF 2.1.0 report to this path |
+| `-e`, `--extensions` | built-in list | File extensions to include |
+| `--max-file-size` | `500` | Maximum file size in KB |
+| `-v`, `--verbose` | off | Debug logging to stderr |
+| `--version` | - | Print the CLI version |
 
-### Security (10 rules)
-| Rule | What It Catches |
-|------|----------------|
-| SEC001 | Hardcoded passwords, API keys, tokens |
-| SEC002 | SQL injection via string formatting |
-| SEC003 | Dangerous `eval()`/`exec()` usage |
-| SEC004 | Command injection (`os.system`, `shell=True`) |
-| SEC005 | Unsafe pickle deserialization |
-| SEC006 | Using `assert` for input validation |
-| SEC007 | Overly permissive file permissions |
-| SEC008 | Debug endpoints in production code |
-| SEC009 | Unsafe `yaml.load()` without SafeLoader |
-| SEC010 | Template injection (SSTI) |
+Default extensions: `.py`, `.js`, `.ts`, `.jsx`, `.tsx`, `.rb`, `.php`, `.go`, `.rs`, `.java`, `.cs`, `.swift`. Hidden paths are skipped during directory walks.
 
-### Bugs (11 rules)
-| Rule | What It Catches |
-|------|----------------|
-| BUG001 | Mutable default arguments (`def f(x=[])`) |
-| BUG002 | Bare `except: pass` |
-| BUG003 | Shadowing Python builtins |
-| BUG004 | Possible infinite loops |
-| BUG005 | Assign-then-immediately-return |
-| BUG006 | `except:` without exception type |
-| BUG007 | `return` inside `finally` blocks |
-| BUG008 | Comparing to `True`/`False` with `==` |
-| BUG009 | Self-assignment (`x = x`) |
-| BUG010 | Empty `__init__` methods |
-| BUG011 | Yoda conditions |
-
-### Performance (8 rules)
-| Rule | What It Catches |
-|------|----------------|
-| PERF001 | Unnecessary list comprehensions in function calls |
-| PERF002 | Repeated `.strip().strip()` |
-| PERF003 | `in None` instead of `is None` |
-| PERF004 | `range(len())` instead of `enumerate()` |
-| PERF005 | Repeated attribute access in loops |
-| PERF006 | Missing caching on expensive calls |
-| PERF007 | Side effects in list comprehensions |
-| PERF008 | Threading lock misuse |
-
-### Style (8 rules)
-| Rule | What It Catches |
-|------|----------------|
-| STY001 | Lines over 100 characters |
-| STY002 | Multiple statements on one line |
-| STY003 | Unnecessary semicolons |
-| STY004 | Too many blank lines |
-| STY005 | Unnecessary `pass` statements |
-| STY006 | Trailing whitespace |
-| STY007 | Missing module docstrings |
-| STY008 | Non-PEP8 variable names |
-
-### AST Analysis (Python only)
-- Imports inside functions/classes
-- Functions longer than 50 lines
-- Nesting deeper than 4 levels
-- Syntax errors
-
-## Configuration
-
-All settings are via CLI flags:
-
-| Flag | Description | Default |
-|------|-------------|---------|
-| `-f, --format` | Output format: txt, json, html | txt (terminal) / html (file) |
-| `-o, --output` | Output file path | stdout |
-| `-v, --verbose` | Show detailed progress | off |
-| `--parallel` | Review files in parallel | off |
-| `--autofix` | Auto-fix trivial issues | off |
-| `--sarif` | Save SARIF report | none |
-| `-e, --extensions` | File extensions to review | .py .js .ts etc. |
-
-## Python API
+### Python API
 
 ```python
 from offline_code_reviewer import CodeReviewer
-from offline_code_reviewer.reporters import report_json, report_html
+from offline_code_reviewer.reporters import report_json
 
 reviewer = CodeReviewer(verbose=True, parallel=True)
-
-# Review a file
 findings = reviewer.review_file("main.py")
-
-# Review a directory
 findings = reviewer.review_dir(".", extensions={".py", ".js"})
 
-# Review a git diff
-findings = reviewer.review_diff(diff_text)
+with open("changes.patch", encoding="utf-8") as fh:
+    findings = reviewer.review_diff(fh.read())
 
-# Generate reports
 print(report_json(findings, reviewer.stats))
 ```
 
-## How the Scoring Works
+## Rule groups
 
-Each finding has a severity:
-- **critical** — Security issues (must fix)
-- **high** — Bugs (should fix)
-- **warning** — Performance issues (consider fixing)
-- **info** — Style issues (nice to fix)
+| Group | Rule IDs | Examples |
+|---|---|---|
+| Security | SEC001-SEC010 | Hardcoded credentials, SQL injection, `eval`/`exec`, command injection, unsafe pickle, `assert` validation, permissive file modes, debug endpoints, unsafe `yaml.load`, template injection |
+| Bugs | BUG001-BUG011 | Mutable defaults, bare `except: pass`, builtin shadowing, infinite loops, `return` in `finally`, self-assignment, Yoda conditions |
+| Performance | PERF001-PERF008 | Repeated `.strip()`, `range(len())`, repeated attribute access, caching hints, side effects in comprehensions |
+| Style | STY001-STY008 | Long lines, multiple statements, semicolons, blank lines, trailing whitespace, missing module docstrings, naming |
+| Python AST | AST001-AST004 | Syntax errors, imports inside scopes, nesting over four levels, functions over 50 lines |
 
-The tool exits with code 1 if any critical findings are found — useful for CI/CD pipelines.
+Severity follows the category: security findings are critical, bugs are high, performance findings are warnings, and style findings are informational.
 
-## Architecture
+## Behavior notes
 
-```
-src/offline_code_reviewer/
-  __init__.py          Public API
-  models.py            Finding, ReviewStats, FixResult dataclasses
-  rules.py             44 rules with pre-compiled regex patterns
-  reviewer.py          Core review engine
-  ast_analysis.py      Python AST analysis
-  reporters.py         JSON, HTML, SARIF, TXT report generators
-  autofix.py           Safe autofix with backup + atomic writes
-  cli.py               CLI entry point
-```
+- Without `-f`, output is text on an interactive terminal and HTML when redirected or when `-o` is used.
+- `--sarif` writes a separate SARIF file and also prints the main report; the SARIF driver name is "Offline AI Code Reviewer".
+- Autofix applies to files that produced findings. It always trims trailing whitespace on those lines and removes trailing semicolons for STY003, then writes a `.bak` copy before replacing the file atomically.
+- Exit code is 1 only when `stats.critical > 0`. High, warning, and info findings do not change the exit code.
+- In diff mode the target argument is read as a text file; the content is parsed as a patch rather than scanned as source.
+- Results are heuristic regex and AST matches. Review the reported line before applying any change.
 
-## Running Tests
+## Troubleshooting
+
+<details>
+<summary><strong><code>review</code> is not recognized</strong></summary>
+
+Install the project in a virtual environment with `python -m pip install -e .`. The console script is `offline_code_reviewer.cli:main` as declared in `pyproject.toml`.
+
+</details>
+
+<details>
+<summary><strong>No files are scanned in a directory</strong></summary>
+
+Directory traversal skips hidden paths and includes only the configured extensions. Pass `-e .py .js` explicitly, or review a single file directly.
+
+</details>
+
+<details>
+<summary><strong>The output is HTML when I expected text</strong></summary>
+
+The CLI defaults to HTML when stdout is not a TTY or when `-o` is set. Force terminal-style output with `-f txt`.
+
+</details>
+
+<details>
+<summary><strong>Autofix changed a file and left a .bak</strong></summary>
+
+That is expected: a backup is created before any write. If the write fails, the tool attempts to restore the original from that backup.
+
+</details>
+
+<details>
+<summary><strong>CI still passes with warnings</strong></summary>
+
+Only critical findings return exit code 1. Security rules produce critical findings; for stricter gates, inspect the JSON or SARIF counts in your pipeline.
+
+</details>
+
+## Development
 
 ```bash
-pip install -e ".[dev]"
-pytest tests/ -v
+git clone https://github.com/SaadEddine-ware/Offline-AI-code-reviewer.git
+cd Offline-AI-code-reviewer
+python -m pip install -e .
+python -m pip install pytest ruff mypy
+python -m pytest tests -v
+ruff check src/ tests/
+mypy src/offline_code_reviewer/ --ignore-missing-imports
 ```
+
+Tests cover rules, AST analysis, reporters, diff handling, autofix, reviewer behavior, and the CLI. Project configuration lives in `pyproject.toml`.
+
+## CI
+
+- `.github/workflows/ci.yml` runs on pushes and pull requests to `main`. It tests Python 3.9, 3.10, 3.11, and 3.12 with ruff, pytest, and a non-blocking mypy step. A follow-up build job builds a wheel on Python 3.12 and checks `review --version` after installation.
+- `.github/workflows/review.yml` runs on opened and synchronized pull requests. It generates `review.html` with `python reviewer.py . -f html -o review.html` and posts a short comment through `actions/github-script`.
 
 ## License
 
-GPLv3
+GPL-3.0-or-later as declared in `pyproject.toml`. No LICENSE file is present in the repository; check the project metadata before reuse.
